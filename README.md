@@ -10,6 +10,7 @@
 [![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Plotly](https://img.shields.io/badge/Plotly-3F4F75?style=for-the-badge&logo=plotly&logoColor=white)](https://plotly.com/)
 [![Folium](https://img.shields.io/badge/Folium-77B829?style=for-the-badge&logo=leaflet&logoColor=white)](https://python-visualization.github.io/folium/)
+[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-Click_Here-FF4B4B?style=for-the-badge)](https://mz-telecom-dashboard.streamlit.app)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
 **🌐 [Live Demo](#-live-demo)** · **📊 [Features](#-features)** · **🚀 [Run Locally](#-getting-started)** · **📚 [Data Sources](#-data-sources--methodology)**
@@ -31,9 +32,9 @@ This project sits at the intersection of two domains:
 
 ---
 
-## 🌐 Live Demo
+**🌐 [Live Demo](https://mz-telecom-dashboard.streamlit.app)**
 
-🔗 **[Try the dashboard now →](#)** *(link will be added after Streamlit Cloud deploy)*
+**[Try the dashboard now →](https://mz-telecom-dashboard.streamlit.app)**
 
 > 💡 No installation required — runs in your browser.
 

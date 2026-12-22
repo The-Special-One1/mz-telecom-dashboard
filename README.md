@@ -111,3 +111,78 @@ pip install -r requirements.txt
 
 # Run the dashboard
 streamlit run app.py
+```
+
+---
+
+## 🗺️ Map basemap & CARTO API key
+
+**What happened:** `tiles="CartoDB positron"` used to work without a key, but
+CARTO now requires an API key for its raster basemaps and serves
+*"API KEY REQUIRED"* watermark tiles without one.
+
+**How the code handles it now** (`get_carto_api_key()` in `app.py`):
+
+| Situation | Basemap used |
+|---|---|
+| `CARTO_API_KEY` configured | CARTO **Positron** (`light_all` tiles + `?key=...`) |
+| No key / placeholder value | **OpenStreetMap** fallback (no key needed) — the map never breaks |
+
+### Step 1 — Get a free key (onde achar / where to find it)
+
+1. Open **<https://carto.com/basemaps/apikey>**
+2. Enter your e-mail address (no account, no card).
+3. The key **arrives by e-mail within a minute** — copy it exactly as issued
+   (do not change upper/lower case).
+4. Free allowance: up to **5M requests/month** for non-commercial use
+   (personal, research, teaching, non-profit), **1M/month** commercial.
+   From the CARTO dashboard link in that e-mail you can view usage per key
+   and restrict the key to your websites.
+
+### Step 2 — Insert the key (onde inserir / where to put it)
+
+> ⚠️ **Never** paste the real key into `app.py`, commit it to GitHub, or send
+> it in chat. It goes only in Streamlit **Secrets** (cloud) or in the local
+> `.streamlit/secrets.toml` file (already in `.gitignore`).
+
+**Option A — Streamlit Cloud (the published site):**
+
+1. Go to <https://share.streamlit.io> (your workspace) — or open the running
+   app and click **Manage app** (bottom-right).
+2. Click the **⋮ overflow icon next to the app → Settings**.
+3. Open the **Secrets** tab and paste exactly this line (with your key):
+
+   ```toml
+   CARTO_API_KEY = "a-tua-chave-real-aqui"
+   ```
+
+4. Click **Save**. The app reboots with the new secret.
+
+**Option B — Running locally on your computer:**
+
+```bash
+# macOS/Linux — PowerShell on Windows:  copy .streamlit\secrets.toml.example .streamlit\secrets.toml
+cp .streamlit/secrets.toml.example .streamlit/secrets.toml
+```
+
+Then edit `.streamlit/secrets.toml`, replace `COLA_AQUI_A_TUA_CHAVE` with
+your real key, and run `streamlit run app.py`.
+
+**Option C — Environment variable** (alternative to Secrets):
+
+```bash
+export CARTO_API_KEY="a-tua-chave-real-aqui"   # Windows PowerShell: $env:CARTO_API_KEY="..."
+streamlit run app.py
+```
+
+### Step 3 — Reboot and verify
+
+1. After saving the secret, reboot if needed: app **⋮ → Reboot app**
+   (Streamlit Cloud), then hard-refresh the browser with **Ctrl+F5**
+   (old watermark tiles may be cached).
+2. On the map you should now see the light-grey Positron background with
+   streets/coastline and the attribution *© OpenStreetMap contributors © CARTO*.
+3. If you still see *"API KEY REQUIRED"*: the key is missing, incomplete, or
+   mistyped — copy it again exactly as received in the CARTO e-mail.
+   (With **no** key at all you get the colourful OpenStreetMap instead,
+   never the watermark.)

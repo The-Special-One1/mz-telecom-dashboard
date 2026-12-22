@@ -9,13 +9,16 @@ Author: Santo António Arcanjo
 Stack:  Streamlit · Pandas · Plotly · Folium
 """
 
+import os
+from pathlib import Path
+from urllib.parse import quote
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import folium
 from streamlit_folium import st_folium
-from pathlib import Path
 
 # ============================================================
 # PAGE CONFIG
@@ -26,6 +29,63 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+# ============================================================
+# CARTO API KEY (optional — enables the light Positron basemap)
+# ============================================================
+# CARTO raster basemaps (Positron/Dark Matter/Voyager) now require a free
+# API key: without "?key=..." every tile is an "API KEY REQUIRED" watermark.
+#
+# WHERE TO GET A KEY (free, no account/card, arrives by e-mail):
+#     https://carto.com/basemaps/apikey
+#
+# WHERE TO INSERT IT (never write the real key in app.py / GitHub / chat):
+#     1. Streamlit Cloud : share.streamlit.io -> ⋮ next to the app ->
+#                          Settings -> "Secrets" tab -> paste the line below -> Save
+#     2. Locally         : copy .streamlit/secrets.toml.example to
+#                          .streamlit/secrets.toml and replace the placeholder
+#     3. Environment var : CARTO_API_KEY=...   (read as fallback)
+#
+#         CARTO_API_KEY = "cola-aqui-a-tua-chave"
+#
+# Without a (valid) key the map falls back to OpenStreetMap, which needs
+# no key, so it never breaks again.
+_PLACEHOLDER_KEYS = {
+    "",
+    "YOUR_KEY",
+    "YOUR_API_KEY",
+    "SUA_CHAVE_AQUI",
+    "A_TUA_CHAVE_AQUI",
+    "COLA_AQUI_A_TUA_CHAVE",
+}
+
+
+def get_carto_api_key() -> str:
+    """Return the configured CARTO basemap key, or "" if not configured.
+
+    Lookup order: Streamlit secrets first, then the CARTO_API_KEY
+    environment variable. Placeholder/example values are treated as
+    "not configured". This never raises, even when no secrets file
+    exists (local runs outside Streamlit Cloud).
+    """
+    candidates = []
+
+    try:
+        if "CARTO_API_KEY" in st.secrets:
+            candidates.append(st.secrets["CARTO_API_KEY"])
+    except Exception:
+        pass  # no secrets file configured — that is fine
+
+    candidates.append(os.environ.get("CARTO_API_KEY", ""))
+
+    for raw in candidates:
+        if raw is None:
+            continue
+        key = str(raw).strip().strip('"').strip("'")
+        if key and key.upper() not in _PLACEHOLDER_KEYS and not key.upper().startswith("COLA_"):
+            return key
+    return ""
+
 
 # ============================================================
 # DATA LOADING (cached for performance)
@@ -325,11 +385,36 @@ def get_color(value, vmin, vmax):
 
 
 # Create base map centred on Southern Africa
-m = folium.Map(
-    location=[-15.0, 27.0],
-    zoom_start=4,
-    tiles="CartoDB positron",
-)
+# "CartoDB positron" used to work without a key, but CARTO now serves
+# "API KEY REQUIRED" placeholder tiles unless the tile URL carries
+# "?key=<your key>". With a key configured (see get_carto_api_key above)
+# we use the light Positron style (light_all) again; without one we fall
+# back to OpenStreetMap, which needs no key.
+carto_api_key = get_carto_api_key()
+
+if carto_api_key:
+    carto_tiles_url = (
+        "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png"
+        f"?key={quote(carto_api_key, safe='')}"
+    )
+    m = folium.Map(
+        location=[-15.0, 27.0],
+        zoom_start=4,
+        tiles=carto_tiles_url,
+        attr=(
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> '
+            'contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        ),
+        max_zoom=20,
+    )
+    basemap_label = "CARTO Positron (via CARTO_API_KEY secret)"
+else:
+    m = folium.Map(
+        location=[-15.0, 27.0],
+        zoom_start=4,
+        tiles="OpenStreetMap",
+    )
+    basemap_label = "OpenStreetMap (no-key fallback)"
 
 # Add a circle marker for each country
 for _, row in df_sadc.iterrows():
@@ -365,7 +450,14 @@ for _, row in df_sadc.iterrows():
 # Render the map in Streamlit
 st_folium(m, width=None, height=500, returned_objects=[])
 
-st.caption(f"📊 Colour scale: **{current_label}** — Red (low) → Yellow → Green (high). 🇲🇿 Mozambique highlighted with red border.")
+st.caption(f"📊 Colour scale: **{current_label}** — Red (low) → Yellow → Green (high). 🇲🇿 Mozambique highlighted with red border. 🗺️ Basemap: **{basemap_label}**.")
+if not carto_api_key:
+    st.caption(
+        "💡 To use the light CARTO Positron basemap instead, get a free key at "
+        "**carto.com/basemaps/apikey** and save it as `CARTO_API_KEY` in the "
+        "Streamlit **Secrets** (app ⋮ → Settings → Secrets) — see README. "
+        "Until then, OpenStreetMap (no key needed) is used."
+    )
 
 st.markdown("---")
 

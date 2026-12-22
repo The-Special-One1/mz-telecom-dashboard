@@ -325,10 +325,13 @@ def get_color(value, vmin, vmax):
 
 
 # Create base map centred on Southern Africa
+# NOTE: "CartoDB positron" used to be free without a key, but CARTO now
+# requires an API key for its raster basemaps (since 25 Sep 2026) and serves
+# "API KEY REQUIRED" placeholder tiles instead. OpenStreetMap needs no key.
 m = folium.Map(
     location=[-15.0, 27.0],
     zoom_start=4,
-    tiles="CartoDB positron",
+    tiles="OpenStreetMap",
 )
 
 # Add a circle marker for each country
